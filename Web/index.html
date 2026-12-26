@@ -1,0 +1,28 @@
+<!DOCTYPE html><html lang="ja"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>body{box-sizing:border-box;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);margin:0;background:#000;height:100vh;display:flex;align-items:center;justify-content:center;color:#fff;font:16px -apple-system,'Hiragino Sans',sans-serif;-webkit-user-select:none;-webkit-touch-callout:none}
+#m{display:none;position:fixed;inset:5%;overflow:auto;background:#222}#m button{display:block;width:100%;padding:12px;background:none;color:#fff;border:0;border-bottom:1px solid #444}</style>
+<canvas id="c"></canvas><div id="m"></div><div id="s" style="position:fixed;top:40%">読み込み中…</div>
+<script src="pyodide/pyodide.js"></script>
+<script>
+const c=document.getElementById('c');
+function fit(){const b=getComputedStyle(document.body),n=k=>parseFloat(b[k]);
+const w=innerWidth-n('paddingLeft')-n('paddingRight'),h=innerHeight-n('paddingTop')-n('paddingBottom');
+c.style.width=w+'px';c.style.height=h+'px';c.width=w*devicePixelRatio;c.height=h*devicePixelRatio;window.redraw&&redraw()}
+addEventListener('resize',()=>setTimeout(fit,100));fit();
+let t,x,y,held;
+addEventListener('touchstart',e=>{clearTimeout(t);held=false;if(e.target.closest('#m')||e.touches.length>1)return;
+x=e.touches[0].clientX;y=e.touches[0].clientY;t=setTimeout(()=>{if(window.openMenu){held=true;openMenu()}},500)});
+addEventListener('touchmove',e=>{if(Math.hypot(e.touches[0].clientX-x,e.touches[0].clientY-y)>20)clearTimeout(t)});
+addEventListener('touchend',e=>{clearTimeout(t);if(held){e.preventDefault();held=false}},{passive:false});
+addEventListener('touchcancel',()=>clearTimeout(t));
+const wake=()=>{if(!document.hidden&&window.resume)resume()};
+document.addEventListener('visibilitychange',wake);addEventListener('online',wake);
+addEventListener('contextmenu',e=>e.preventDefault());
+(async()=>{try{const py=await loadPyodide({indexURL:'pyodide/'});
+py.FS.mkdirTree('/data');py.FS.mount(py.FS.filesystems.IDBFS,{},'/data');await new Promise(r=>py.FS.syncfs(true,r));
+for(const f of ['qt.py','boot.py','eew_display.py'])py.FS.writeFile('/data/'+f,await(await fetch(f)).text());
+py.runPython("import os,sys;os.environ['HOME']='/data';os.chdir('/data');sys.path.insert(0,'/data')");
+py.runPython("import boot,qt\nqt.js.window.redraw=qt.P(lambda:qt.W.main and qt.W.main.update())");
+s.remove();setInterval(()=>py.FS.syncfs(false,()=>{}),3000)}catch(e){s.textContent=e}})();
+</script>
