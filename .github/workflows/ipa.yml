@@ -1,0 +1,15 @@
+name: ipa
+on: [push, workflow_dispatch]
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          A=Payload/EEW.app; mkdir -p $A
+          cp -R Web $A/; cp Info.plist icons/*.png $A/
+          curl -fL https://github.com/pyodide/pyodide/releases/download/0.26.4/pyodide-core-0.26.4.tar.bz2 | tar xj -C $A/Web
+          xcrun -sdk iphoneos swiftc -target arm64-apple-ios16.0 main.swift -o $A/EEW
+          zip -r EEW.ipa Payload
+      - uses: actions/upload-artifact@v4
+        with: {name: EEW-ipa, path: EEW.ipa}
